@@ -142,7 +142,7 @@ TablarionEditor::TablarionEditor (TablarionProcessor& p) : AudioProcessorEditor 
     setSize (kWidth, kHeight);
     addAndMakeVisible (lcd);
 
-    for (auto* b : { &openBtn, &closeBtn, &rtzBtn, &playBtn, &loopBtn, &syncBtn, &strumBtn, &exportBtn, &sf2Btn })
+    for (auto* b : { &openBtn, &closeBtn, &rtzBtn, &playBtn, &loopBtn, &syncBtn, &strumBtn, &gmBtn, &exportBtn, &sf2Btn })
         addAndMakeVisible (*b);
 
     openBtn.setTooltip ("Open a Guitar Pro file (.gp, .gpx, .gp5, .gp4, .gp3)");
@@ -152,12 +152,16 @@ TablarionEditor::TablarionEditor (TablarionProcessor& p) : AudioProcessorEditor 
     loopBtn.setTooltip ("Loop the song");
     syncBtn.setTooltip ("Follow the host transport and tempo (DAW sync)");
     strumBtn.setTooltip ("Natural strumming of guitar chords");
+    gmBtn.setTooltip ("MIDI module: MIDI input plays a 16-channel General MIDI module (drums on channel 10, "
+                      "Program Change picks the sound) even when a score is loaded. With no score it is always on.");
     exportBtn.setTooltip ("Render the song to a 24-bit WAV file");
     sf2Btn.setTooltip ("Load a SoundFont 2 bank for sampled instruments");
 
     loopBtn.setClickingTogglesState (true);
     syncBtn.setClickingTogglesState (true);
     strumBtn.setClickingTogglesState (true);
+    gmBtn.setClickingTogglesState (true);
+    gmBtn.setToggleState (proc.controls.midiModule.load(), juce::dontSendNotification);
     loopBtn.setToggleState (proc.controls.loop.load(), juce::dontSendNotification);
     syncBtn.setToggleState (proc.followHost.load(), juce::dontSendNotification);
     strumBtn.setToggleState (proc.getAutoStrum(), juce::dontSendNotification);
@@ -169,6 +173,7 @@ TablarionEditor::TablarionEditor (TablarionProcessor& p) : AudioProcessorEditor 
     loopBtn.onClick = [this] { proc.controls.loop = loopBtn.getToggleState(); };
     syncBtn.onClick = [this] { proc.followHost = syncBtn.getToggleState(); };
     strumBtn.onClick = [this] { proc.setAutoStrum (strumBtn.getToggleState()); };
+    gmBtn.onClick = [this] { proc.controls.midiModule = gmBtn.getToggleState(); repaint(); };
     exportBtn.onClick = [this] { exportWav(); };
     sf2Btn.onClick = [this] { openSoundFont(); };
 
@@ -238,6 +243,7 @@ void TablarionEditor::changeListenerCallback (juce::ChangeBroadcaster*)
     auto sf = proc.getSoundFont();
     sf2Label.setText (sf ? "SF2: " + juce::String (sf->name) : juce::String ("No SoundFont (modeled instruments)"), juce::dontSendNotification);
     strumBtn.setToggleState (proc.getAutoStrum(), juce::dontSendNotification);
+    gmBtn.setToggleState (proc.controls.midiModule.load(), juce::dontSendNotification);
     humanizeKnob.setValue (proc.getHumanize(), juce::dontSendNotification);
     if (auto song = proc.getSong()) position.setRange (0.0, juce::jmax (1.0, (double) song->bars.size() - 1.0), 1.0);
     else { position.setRange (0.0, 1.0, 1.0); position.setValue (0.0, juce::dontSendNotification); }
@@ -418,7 +424,9 @@ void TablarionEditor::paint (juce::Graphics& g)
     // footer
     g.setColour (Colours::silkDim);
     g.setFont (juce::Font (juce::FontOptions (11.0f)));
-    g.drawText ("Drop .gp  .gpx  .gp5  .gp4  .gp3  or a .sf2 SoundFont anywhere on the panel   |   MIDI input plays the selected part",
+    const bool gmMode = rows.isEmpty() || proc.controls.midiModule.load();
+    g.drawText (juce::String ("Drop .gp  .gpx  .gp5  .gp4  .gp3  or a .sf2 SoundFont anywhere on the panel   |   MIDI input plays ")
+                    + (gmMode ? "the 16-channel GM module" : "the selected part"),
                 footerArea, juce::Justification::centredLeft);
     g.setColour (Colours::accent.withAlpha (0.8f));
     g.drawText ("Free software - AGPLv3 - click the logo for licence info", footerArea, juce::Justification::centredRight);
@@ -427,7 +435,9 @@ void TablarionEditor::paint (juce::Graphics& g)
     {
         g.setColour (Colours::silkDim);
         g.setFont (juce::Font (juce::FontOptions (15.0f)));
-        g.drawText ("No score loaded  -  click OPEN or drop a Guitar Pro file here", trackView.getBounds(), juce::Justification::centred);
+        g.drawText ("No score loaded  -  click OPEN or drop a Guitar Pro file here", trackView.getBounds().withTrimmedBottom (24), juce::Justification::centred);
+        g.setFont (juce::Font (juce::FontOptions (12.0f)));
+        g.drawText ("MIDI input plays a General MIDI module: 16 channels, drums on channel 10", trackView.getBounds().withTrimmedTop (24), juce::Justification::centred);
     }
 
     if (dragHover)
@@ -483,9 +493,9 @@ void TablarionEditor::resized()
 
     stripArea = r.removeFromTop (70);
     auto s = stripArea.reduced (24, 14);
-    for (auto* btn : { &openBtn, &closeBtn, &rtzBtn, &playBtn, &loopBtn, &syncBtn, &strumBtn, &exportBtn })
+    for (auto* btn : { &openBtn, &closeBtn, &rtzBtn, &playBtn, &loopBtn, &syncBtn, &strumBtn, &gmBtn, &exportBtn })
     {
-        const int w = btn == &exportBtn ? 112 : (btn == &rtzBtn ? 48 : (btn == &openBtn || btn == &closeBtn ? 74 : 80));
+        const int w = btn == &exportBtn ? 112 : (btn == &gmBtn ? 60 : btn == &rtzBtn ? 48 : (btn == &openBtn || btn == &closeBtn ? 74 : 80));
         btn->setBounds (s.removeFromLeft (w).withHeight (32));
         s.removeFromLeft (8);
     }

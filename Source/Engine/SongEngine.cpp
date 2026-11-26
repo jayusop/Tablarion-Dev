@@ -2,6 +2,7 @@
 // Copyright (C) 2026 the Tablarion contributors. See LICENSE.
 #include "SongEngine.h"
 #include "SoundFont.h"
+#include "MidiModule.h"
 
 namespace tc
 {
@@ -41,6 +42,9 @@ SongEngine::SongEngine (std::shared_ptr<const Score> sc, std::shared_ptr<const C
         slot.R.assign ((size_t) maxBlock, 0.0f);
     }
 
+    module = std::make_unique<MidiModule> (soundFont, mode, sr, maxBlock);
+    moduleWasActive = usesMidiModule();
+
     sendL.assign ((size_t) maxBlock, 0.0f); sendR.assign ((size_t) maxBlock, 0.0f);
     wetL.assign ((size_t) maxBlock, 0.0f);  wetR.assign ((size_t) maxBlock, 0.0f);
     reverb.prepare (sr);
@@ -50,6 +54,8 @@ SongEngine::SongEngine (std::shared_ptr<const Score> sc, std::shared_ptr<const C
     limiter.prepare (sr);
     limiter.setCeiling (-0.5f);
 }
+
+SongEngine::~SongEngine() = default;
 
 juce::String SongEngine::trackEngineName (int i) const
 {
@@ -67,6 +73,7 @@ void SongEngine::stop (bool hard)
 {
     playing = false;
     for (auto& t : tracks) t.inst->allNotesOff (hard);
+    if (hard) module->allNotesOff (true);
 }
 
 void SongEngine::seek (int64_t newTick)
@@ -112,6 +119,7 @@ void SongEngine::dispatchUntil (double endTick, double secPerTick)
 
 void SongEngine::handleMidi (const juce::MidiMessage& m)
 {
+    if (usesMidiModule()) { module->handleMidi (m); return; }
     const int lt = controls.liveTrack.load();
     if (lt < 0 || lt >= (int) tracks.size()) return;
     auto& inst = *tracks[(size_t) lt].inst;
@@ -148,6 +156,13 @@ void SongEngine::process (float* L, float* R, int n, const juce::MidiBuffer* mid
     }
 
     const int nt = (int) tracks.size();
+    if (const bool moduleNow = usesMidiModule(); moduleNow != moduleWasActive)
+    {
+        // MIDI routing changed: release what the previous destination was holding
+        if (moduleWasActive) module->allNotesOff (false);
+        else for (auto& t : tracks) t.inst->allNotesOff (false);
+        moduleWasActive = moduleNow;
+    }
     for (auto& t : tracks)
     {
         std::fill (t.L.begin(), t.L.begin() + n, 0.0f);
@@ -183,6 +198,7 @@ void SongEngine::process (float* L, float* R, int n, const juce::MidiBuffer* mid
 
         for (auto& t : tracks)
             t.inst->render (t.L.data() + pos, t.R.data() + pos, chunk);
+        module->renderChunk (pos, chunk);
         pos += chunk;
     }
 
@@ -217,6 +233,8 @@ void SongEngine::process (float* L, float* R, int n, const juce::MidiBuffer* mid
         t.meter = std::max (peak, t.meter * 0.85f);
         controls.meter[i].store (t.meter);
     }
+
+    module->mix (L, R, sendL.data(), sendR.data(), n);
 
     reverb.process (sendL.data(), sendR.data(), wetL.data(), wetR.data(), n);
     const float rv = controls.reverbAmount.load();

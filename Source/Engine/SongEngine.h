@@ -13,6 +13,7 @@
 namespace tc
 {
 class SoundFont;
+class MidiModule;
 constexpr int kMaxTracks = 64;
 
 enum class SoundMode : int { Modeled = 0, SoundFont = 1, Hybrid = 2 };
@@ -33,6 +34,9 @@ struct EngineControls
     std::atomic<float> speed { 1.0f };
     std::atomic<bool>  loop { false };
     std::atomic<int>   liveTrack { 0 };
+    /** MIDI input drives the 16-channel GM module even when a score is loaded
+        (with no score loaded the module is always used). */
+    std::atomic<bool>  midiModule { false };
     std::atomic<float> masterMeterL { 0.0f }, masterMeterR { 0.0f };
 
     EngineControls() { resetTracks(); }
@@ -51,6 +55,7 @@ struct EngineControls
             solo[i] = o.solo[i].load(); trackEngine[i] = o.trackEngine[i].load();
         }
         masterGain = o.masterGain.load(); reverbAmount = o.reverbAmount.load(); speed = o.speed.load();
+        midiModule = o.midiModule.load();
     }
 };
 
@@ -69,8 +74,10 @@ public:
     SongEngine (std::shared_ptr<const Score> score, std::shared_ptr<const CompiledSong> song,
                 std::shared_ptr<const SoundFont> sf, SoundMode mode, EngineControls& controls,
                 float sampleRate, int maxBlock);
+    ~SongEngine();
 
-    /** Renders n samples (replacing L/R). Live MIDI from `midi` goes to controls.liveTrack. */
+    /** Renders n samples (replacing L/R). Live MIDI from `midi` goes to controls.liveTrack, or to the
+        16-channel GM module when no score is loaded or controls.midiModule is on. */
     void process (float* L, float* R, int n, const juce::MidiBuffer* midi, TransportRequests* transport);
 
     // Offline / direct control
@@ -88,6 +95,9 @@ public:
     juce::String trackEngineName (int i) const;
     std::shared_ptr<const Score> getScore() const { return score; }
     std::shared_ptr<const CompiledSong> getSong() const { return song; }
+    /** True when incoming MIDI goes to the GM module rather than the live track. */
+    bool usesMidiModule() const { return tracks.empty() || controls.midiModule.load(); }
+    MidiModule& midiModule() { return *module; }
 
 private:
     struct TrackSlot
@@ -107,6 +117,8 @@ private:
     int maxBlock;
 
     std::vector<TrackSlot> tracks;
+    std::unique_ptr<MidiModule> module;
+    bool moduleWasActive = false;
     size_t nextEvent = 0;
     double tick = 0.0;
     bool playing = false;

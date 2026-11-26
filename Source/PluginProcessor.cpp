@@ -359,6 +359,7 @@ void TablarionProcessor::getStateInformation (juce::MemoryBlock& destData)
     state.setProperty ("followHost", followHost.load(), nullptr);
     state.setProperty ("loop", controls.loop.load(), nullptr);
     state.setProperty ("liveTrack", controls.liveTrack.load(), nullptr);
+    state.setProperty ("midiModule", controls.midiModule.load(), nullptr);
 
     juce::ValueTree mix ("Mixer");
     const int nt = score ? std::min ((int) score->tracks.size(), tc::kMaxTracks) : 0;
@@ -391,6 +392,7 @@ void TablarionProcessor::setStateInformation (const void* data, int sizeInBytes)
     compileOptions.autoStrum = (bool) state.getProperty ("autoStrum", true);
     followHost = (bool) state.getProperty ("followHost", false);
     controls.loop = (bool) state.getProperty ("loop", false);
+    controls.midiModule = (bool) state.getProperty ("midiModule", false);
     soundMode = (tc::SoundMode) (int) state.getProperty ("soundMode", 0);
 
     const juce::String sfPath = state.getProperty ("soundFont", "").toString();

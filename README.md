@@ -53,6 +53,12 @@ project folder, run `./setup.sh` again (the schemes store absolute paths). Minim
 * **PLAY / STOP**, **LOOP**, **POSITION** bar, **SPEED** (25–200 %).
 * **SYNC** follows the DAW transport and tempo (bar 1 of the song = DAW bar 1).
 * MIDI input plays the selected part (click a part row) using that track's instrument.
+* **MIDI module**: with no score loaded, or with **GM** switched on, MIDI input plays a 16-channel
+  General MIDI module, so a host can use Tablarion as a GM sound module. Channel 10 is the drum kit;
+  Program Change picks each channel's instrument (guitars and basses use the modeled strings; with a
+  SoundFont in Hybrid/SoundFont mode the other programs use the bank). It handles note on/off, pitch bend
+  (RPN 0 bend range), CC7 volume, CC10 pan, CC11 expression, CC64 sustain, CC91 reverb, CC120/121/123 and the
+  GM/GM2/GS/XG reset SysEx.
 * **EXPORT WAV** renders the whole song to a 24-bit WAV file.
 * **LOAD SF2** loads a SoundFont 2 bank. *Hybrid* mode keeps the modeled guitars and basses, which handle
   techniques best, and uses the SoundFont for drums, keys and orchestral parts. Each track can override
@@ -77,6 +83,10 @@ project folder, run `./setup.sh` again (the schemes store absolute paths). Minim
 * `ScoreTest <file|dir>`: parser regression test
 * `RenderTest <score> <out.wav> [sec] [sf2]`: offline render with timing and level report
 * `UISnapshot <score> <out.png>`: renders the editor to an image
+* `MidiModuleTest [--score <file.gp5>] [sf2]`: GM MIDI module tests (all 16 channels, controllers, resets,
+  score playback); `--write-gm <out.mid>` writes a GM test song, `--render <in.mid> <out.wav> [sf2]` renders one
+* `AUMidiTest <song.mid>`: loads the installed AU (no score), plays the file into it offline and checks that
+  every channel is audible
 
 Icon source: `Resources/Icon/DrawIcon.swift` (run `swift DrawIcon.swift icon_1024.png`).
 

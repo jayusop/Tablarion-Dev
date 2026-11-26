@@ -79,6 +79,7 @@ set(TABLARION_ENGINE_SOURCES
     Source/Engine/SoundFont.cpp
     Source/Engine/SF2Instrument.cpp
     Source/Engine/TrackFX.cpp
+    Source/Engine/MidiModule.cpp
     Source/Engine/SongEngine.cpp)
 
 if(TABLARION_BUILD_TOOLS)
@@ -98,6 +99,16 @@ juce_add_console_app(RenderTest PRODUCT_NAME "RenderTest")
 target_sources(RenderTest PRIVATE Tools/RenderTest.cpp ${TABLARION_ENGINE_SOURCES})
 target_compile_definitions(RenderTest PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)
 target_link_libraries(RenderTest PRIVATE juce::juce_audio_formats juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+
+# ---- GM MIDI module tests ----------------------------------------------------
+juce_add_console_app(MidiModuleTest PRODUCT_NAME "MidiModuleTest")
+target_sources(MidiModuleTest PRIVATE Tools/MidiModuleTest.cpp ${TABLARION_ENGINE_SOURCES})
+target_compile_definitions(MidiModuleTest PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)
+target_link_libraries(MidiModuleTest PRIVATE juce::juce_audio_formats juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+
+# AU host test (loads the installed Tablarion.component and plays a MIDI file into it)
+add_executable(AUMidiTest Tools/AUMidiTest.c)
+target_link_libraries(AUMidiTest PRIVATE "-framework AudioToolbox" "-framework CoreFoundation")
 
 # ---- SoundFont builder (renders the modeled instruments into a GM .sf2) -----
 juce_add_console_app(SF2Builder PRODUCT_NAME "SF2Builder")

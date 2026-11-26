@@ -64,7 +64,7 @@ private:
     tcui::LcdDisplay lcd;
 
     juce::TextButton openBtn { "OPEN" }, closeBtn { "CLOSE" }, rtzBtn { "|<" }, playBtn { "PLAY" }, loopBtn { "LOOP" }, syncBtn { "SYNC" },
-                     strumBtn { "STRUM" }, exportBtn { "EXPORT WAV" }, sf2Btn { "LOAD SF2" };
+                     strumBtn { "STRUM" }, gmBtn { "GM" }, exportBtn { "EXPORT WAV" }, sf2Btn { "LOAD SF2" };
     juce::ComboBox modeBox;
     juce::Slider volumeKnob, speedKnob, reverbKnob, humanizeKnob, position;
     juce::Label sf2Label;
