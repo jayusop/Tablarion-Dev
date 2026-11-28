@@ -33,6 +33,13 @@ get_filename_component(container "${XCODEPROJ}" ABSOLUTE)
 set(dir "${XCODEPROJ}/xcshareddata/xcschemes")
 file(MAKE_DIRECTORY "${dir}")
 
+# Product > Archive replaces the products in Tablarion_artefacts/<config>/ with symlinks into DerivedData.
+# Once DerivedData is cleaned those links dangle and every later build fails with
+# "unable to create directory". A scheme pre-build action removes dangling links first.
+get_filename_component(projdir "${container}" DIRECTORY)
+set(artefacts "${projdir}/Tablarion_artefacts")
+set(prescript "find &quot;${artefacts}&quot; -maxdepth 4 -type l ! -exec test -e {} \\; -print -delete 2&gt;/dev/null; exit 0")
+
 foreach(entry "Apple Silicon|AppleSilicon" "Intel|Intel" "Universal|Universal" "Debug|Debug")
     string(REPLACE "|" ";" parts "${entry}")
     list(GET parts 0 label)
@@ -40,6 +47,12 @@ foreach(entry "Apple Silicon|AppleSilicon" "Intel|Intel" "Universal|Universal" "
     file(WRITE "${dir}/Tablarion - ${label}.xcscheme" "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 <Scheme LastUpgradeVersion = \"2700\" version = \"1.7\">
    <BuildAction parallelizeBuildables = \"YES\" buildImplicitDependencies = \"YES\">
+      <PreActions>
+         <ExecutionAction ActionType = \"Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction\">
+            <ActionContent title = \"Remove stale archive links\" scriptText = \"${prescript}\" shellToInvoke = \"/bin/sh\">
+            </ActionContent>
+         </ExecutionAction>
+      </PreActions>
       <BuildActionEntries>
          <BuildActionEntry buildForTesting = \"YES\" buildForRunning = \"YES\" buildForProfiling = \"YES\" buildForArchiving = \"YES\" buildForAnalyzing = \"YES\">
             <BuildableReference BuildableIdentifier = \"primary\" BlueprintIdentifier = \"${all_id}\" BuildableName = \"Tablarion_All\" BlueprintName = \"Tablarion_All\" ReferencedContainer = \"container:${container}\">

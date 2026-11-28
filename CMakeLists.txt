@@ -139,6 +139,12 @@ juce_add_plugin(Tablarion
     VST3_CATEGORIES Instrument Synth
     ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon/icon_1024.png"
     MICROPHONE_PERMISSION_ENABLED FALSE
+    # The standalone app scans MIDI inputs through CoreMIDI, which includes Bluetooth MIDI devices.
+    # macOS terminates the app (TCC) unless Info.plist explains Bluetooth use.
+    BLUETOOTH_PERMISSION_ENABLED TRUE
+    BLUETOOTH_PERMISSION_TEXT "Tablarion uses Bluetooth to connect to Bluetooth MIDI keyboards and controllers."
+    # App category for the standalone app (silences Xcode's "No App Category is set" warning)
+    PLIST_TO_MERGE "<plist><dict><key>LSApplicationCategoryType</key><string>public.app-category.music</string></dict></plist>"
     HARDENED_RUNTIME_ENABLED TRUE)
 
 target_sources(Tablarion PRIVATE
